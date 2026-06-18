@@ -13,7 +13,6 @@ import { normalizeAnswer } from '@/utils/normalize';
 import { validateAnswer } from '@/utils/validator';
 import { mockReports } from '@/data/mockReports';
 
-const STORAGE_KEY = 'report_drafts';
 const HISTORY_KEY = 'report_history';
 
 const DEFAULT_SUBMIT_INFO: SubmitInfo = {
@@ -262,31 +261,25 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const goToQuestion = useCallback((index: number) => {
-    setCurrentReportState(prev => {
-      if (!prev) return prev;
-      if (index >= 0 && index < prev.questions.length) {
-        setCurrentQuestionIndex(index);
-        const q = prev.questions[index];
-        if (q.normalizedAnswer) {
-          setValidationResults(validateAnswer(q.id, q.normalizedAnswer));
-        } else {
-          setValidationResults([]);
-        }
-      }
-      return prev;
-    });
-  }, []);
-
-  const nextQuestion = useCallback(() => {
-    setCurrentReportState(prev => {
-      if (!prev) return prev;
-      if (currentQuestionIndex < prev.questions.length - 1) {
-        setCurrentQuestionIndex(i => i + 1);
+    if (!currentReport) return;
+    if (index >= 0 && index < currentReport.questions.length) {
+      setCurrentQuestionIndex(index);
+      const q = currentReport.questions[index];
+      if (q && q.normalizedAnswer) {
+        setValidationResults(validateAnswer(q.id, q.normalizedAnswer));
+      } else {
         setValidationResults([]);
       }
-      return prev;
-    });
-  }, [currentQuestionIndex]);
+    }
+  }, [currentReport]);
+
+  const nextQuestion = useCallback(() => {
+    if (!currentReport) return;
+    if (currentQuestionIndex < currentReport.questions.length - 1) {
+      setCurrentQuestionIndex(i => i + 1);
+      setValidationResults([]);
+    }
+  }, [currentReport, currentQuestionIndex]);
 
   const prevQuestion = useCallback(() => {
     if (currentQuestionIndex > 0) {
@@ -298,15 +291,19 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const saveDraft = useCallback(() => {
     if (!currentReport) return;
     try {
-      const drafts: ReportData[] = safeGetStorage<ReportData[]>(STORAGE_KEY, []);
-      const existingIndex = drafts.findIndex(d => d.id === currentReport.id);
-      const toSave = normalizeReportData({ ...currentReport, updateTime: getCurrentTime() });
+      const history: ReportData[] = safeGetStorage<ReportData[]>(HISTORY_KEY, []);
+      const existingIndex = history.findIndex(d => d.id === currentReport.id);
+      const toSave = normalizeReportData({
+        ...currentReport,
+        status: 'draft',
+        updateTime: getCurrentTime()
+      });
       if (existingIndex >= 0) {
-        drafts[existingIndex] = toSave;
+        history[existingIndex] = toSave;
       } else {
-        drafts.unshift(toSave);
+        history.unshift(toSave);
       }
-      safeSetStorage(STORAGE_KEY, drafts);
+      safeSetStorage(HISTORY_KEY, history);
     } catch (e) {
       console.error('[ReportContext] saveDraft error', e);
     }
@@ -384,15 +381,25 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
   const loadDraft = useCallback((id: string) => {
     try {
-      const drafts: ReportData[] = safeGetStorage<ReportData[]>(STORAGE_KEY, []);
-      let draft = drafts.find(d => d.id === id);
+      const history: ReportData[] = safeGetStorage<ReportData[]>(HISTORY_KEY, []);
+      let draft = history.find(d => d.id === id);
       if (!draft) {
         draft = getReportById(id);
       }
       if (draft) {
-        setCurrentReportState(normalizeReportData(draft));
-        setCurrentQuestionIndex(0);
-        setValidationResults([]);
+        const normalized = normalizeReportData(draft);
+        setCurrentReportState(normalized);
+        const firstIncompleteIndex = normalized.questions.findIndex(q => !q.isCompleted);
+        const targetIndex = firstIncompleteIndex >= 0
+          ? firstIncompleteIndex
+          : Math.max(0, normalized.questions.length - 1);
+        setCurrentQuestionIndex(targetIndex);
+        const q = normalized.questions[targetIndex];
+        if (q && q.normalizedAnswer) {
+          setValidationResults(validateAnswer(q.id, q.normalizedAnswer));
+        } else {
+          setValidationResults([]);
+        }
       }
     } catch (e) {
       console.error('[ReportContext] loadDraft error', e);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { View, Text, Button, ScrollView, Input } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
@@ -13,11 +13,10 @@ const GeneratePage: React.FC = () => {
     currentReport,
     saveToHistory,
     createNewReport,
-    generateReportFromData,
-    updateSubmitInfo,
-    setCurrentReport
+    generateReportFromData
   } = useReport();
 
+  const loadedRef = useRef(false);
   const [report, setReport] = useState<ReportData | null>(null);
   const [submitInfo, setLocalSubmitInfo] = useState<SubmitInfo>({
     reportUnit: '',
@@ -32,6 +31,9 @@ const GeneratePage: React.FC = () => {
   });
 
   useEffect(() => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+
     const id = router.params.id;
     if (id) {
       const found = getReportById(id);
@@ -45,19 +47,16 @@ const GeneratePage: React.FC = () => {
           includeImages: found.hasImages || false,
           includeAttachments: found.hasAttachments || false
         }));
-        setCurrentReport(found);
+        return;
       }
-    } else if (currentReport) {
+    }
+    if (currentReport) {
       setReport(currentReport);
       setLocalSubmitInfo(currentReport.submitInfo || {
         reportUnit: '', approver: '', reporter: '', reporterPhone: ''
       });
     }
-  }, [router.params.id, currentReport, getReportById, setCurrentReport]);
-
-  useEffect(() => {
-    updateSubmitInfo(submitInfo);
-  }, [submitInfo, updateSubmitInfo]);
+  }, []);
 
   const fullReportData = useMemo<ReportData | null>(() => {
     if (!report) return null;

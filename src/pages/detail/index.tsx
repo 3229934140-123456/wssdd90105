@@ -165,17 +165,26 @@ const DetailPage: React.FC = () => {
 
       <View className={styles.navigationBar}>
         <View className={styles.navButtons}>
-          <Button
-            className={classnames(styles.navButton, styles.secondaryButton)}
-            onClick={handleEdit}
-          >
-            继续编辑
-          </Button>
+          {report.status === 'draft' ? (
+            <Button
+              className={classnames(styles.navButton, styles.secondaryButton)}
+              onClick={handleEdit}
+            >
+              继续填写
+            </Button>
+          ) : (
+            <Button
+              className={classnames(styles.navButton, styles.secondaryButton)}
+              onClick={() => Taro.navigateBack()}
+            >
+              返回列表
+            </Button>
+          )}
           <Button
             className={classnames(styles.navButton, styles.primaryButton)}
             onClick={handleExport}
           >
-            生成专报
+            {report.status === 'draft' ? '去生成专报' : '生成专报'}
           </Button>
         </View>
       </View>

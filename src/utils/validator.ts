@@ -95,7 +95,7 @@ export function validateAnswer(questionId: number, text: string): ValidationResu
     if (!hasNumbers) {
       results.push({
         level: 'info',
-        message: '建议补充具体数据（阅读量、转发量、评论数等量化指标'
+        message: '建议补充具体数据（阅读量、转发量、评论数等量化指标）'
       });
     }
   }
