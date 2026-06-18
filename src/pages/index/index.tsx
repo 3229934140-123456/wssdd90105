@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import classnames from 'classnames';
@@ -7,23 +7,41 @@ import styles from './index.module.scss';
 
 const IndexPage: React.FC = () => {
   const { createNewReport, getHistory } = useReport();
-  const history = getHistory();
+  const [stats, setStats] = useState({ completed: 0, draft: 0 });
+
+  useEffect(() => {
+    try {
+      const history = getHistory() || [];
+      setStats({
+        completed: history.filter(r => r && r.status === 'completed').length,
+        draft: history.filter(r => r && r.status === 'draft').length
+      });
+    } catch (e) {
+      console.error('[IndexPage] Failed to load stats', e);
+      setStats({ completed: 0, draft: 0 });
+    }
+  }, [getHistory]);
 
   const handleCreateReport = () => {
-    createNewReport();
-    Taro.switchTab({
-      url: '/pages/create/index'
-    });
+    try {
+      createNewReport();
+      Taro.switchTab({
+        url: '/pages/create/index'
+      });
+    } catch (e) {
+      console.error('[IndexPage] handleCreateReport error', e);
+    }
   };
 
   const handleViewHistory = () => {
-    Taro.switchTab({
-      url: '/pages/history/index'
-    });
+    try {
+      Taro.switchTab({
+        url: '/pages/history/index'
+      });
+    } catch (e) {
+      console.error('[IndexPage] handleViewHistory error', e);
+    }
   };
-
-  const completedCount = history.filter(r => r.status === 'completed').length;
-  const draftCount = history.filter(r => r.status === 'draft').length;
 
   return (
     <ScrollView className={styles.container} scrollY>
@@ -38,16 +56,16 @@ const IndexPage: React.FC = () => {
       <View className={styles.content}>
         <View className={styles.statsRow}>
           <View className={styles.statsCard}>
-            <Text className={styles.statsNumber}>{completedCount}</Text>
+            <Text className={styles.statsNumber}>{stats.completed}</Text>
             <Text className={styles.statsLabel}>已完成专报</Text>
           </View>
           <View className={styles.statsCard}>
-            <Text className={styles.statsNumber}>{draftCount}</Text>
+            <Text className={styles.statsNumber}>{stats.draft}</Text>
             <Text className={styles.statsLabel}>草稿</Text>
           </View>
           <View className={styles.statsCard}>
             <Text className={styles.statsNumber}>5</Text>
-            <Text className={styles.statsLabel">引导问题</Text>
+            <Text className={styles.statsLabel}>引导问题</Text>
           </View>
         </View>
 
@@ -55,30 +73,28 @@ const IndexPage: React.FC = () => {
           <Text className={styles.sectionTitleText}>快速入口</Text>
         </View>
 
-        <View className={styles.actionCards}>
-          <View
-            className={classnames(styles.actionCard, styles.primaryCard)}
-            onClick={handleCreateReport}
-          >
-            <View className={styles.actionIcon}>📝</View>
-            <View className={styles.actionInfo}>
-              <Text className={styles.actionTitle}>新建专报</Text>
-              <Text className={styles.actionDesc}>按5步引导问答，快速生成规范专报</Text>
-            </View>
-            <View className={styles.actionArrow}>›</View>
+        <View
+          className={classnames(styles.actionCard, styles.primaryCard)}
+          onClick={handleCreateReport}
+        >
+          <View className={styles.actionIcon}>📝</View>
+          <View className={styles.actionInfo}>
+            <Text className={styles.actionTitle}>新建专报</Text>
+            <Text className={styles.actionDesc}>按5步引导问答，快速生成规范专报</Text>
           </View>
+          <View className={styles.actionArrow}>›</View>
+        </View>
 
-          <View
-            className={classnames(styles.actionCard, styles.secondaryCard)}
-            onClick={handleViewHistory}
-          >
-            <View className={styles.actionIcon}>📋</View>
-            <View className={styles.actionInfo}>
-              <Text className={styles.actionTitle}>历史专报</Text>
-              <Text className={styles.actionDesc}>查看、编辑或导出已保存的专报</Text>
-            </View>
-            <View className={styles.actionArrow}>›</View>
+        <View
+          className={classnames(styles.actionCard, styles.secondaryCard)}
+          onClick={handleViewHistory}
+        >
+          <View className={styles.actionIcon}>📋</View>
+          <View className={styles.actionInfo}>
+            <Text className={styles.actionTitle}>历史专报</Text>
+            <Text className={styles.actionDesc}>查看、编辑或导出已保存的专报</Text>
           </View>
+          <View className={styles.actionArrow}>›</View>
         </View>
 
         <View className={styles.sectionTitle}>

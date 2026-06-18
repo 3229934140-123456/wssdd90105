@@ -1,10 +1,15 @@
+export interface ValidationResult {
+  level: 'info' | 'warning' | 'error';
+  message: string;
+}
+
 export interface QuestionAnswer {
   id: number;
   question: string;
   placeholder: string;
   userAnswer: string;
   normalizedAnswer: string;
-  suggestions: string[];
+  suggestions: ValidationResult[];
   isCompleted: boolean;
 }
 

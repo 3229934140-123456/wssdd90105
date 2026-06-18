@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import Taro, { useDidShow } from '@tarojs/taro';
 import classnames from 'classnames';
 import { useReport } from '@/store/ReportContext';
 import ReportCard from '@/components/ReportCard';
-import { ReportData } from '@/types/report';
-import { mockReports } from '@/data/mockReports';
+import type { ReportData } from '@/types/report';
 import styles from './index.module.scss';
 
 type FilterType = 'all' | 'completed' | 'draft';
@@ -14,44 +13,42 @@ const HistoryPage: React.FC = () => {
   const { getHistory, deleteFromHistory, loadDraft, createNewReport } = useReport();
   const [filter, setFilter] = useState<FilterType>('all');
   const [reports, setReports] = useState<ReportData[]>([]);
+  const [allReports, setAllReports] = useState<ReportData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadReports();
-  }, []);
-
-  useEffect(() => {
-    loadReports();
-  }, [filter]);
-
-  const loadReports = () => {
+  const loadReports = useCallback(() => {
     setIsLoading(true);
     try {
-      let history = getHistory();
-      
-      if (history.length === 0) {
-        console.log('[HistoryPage] No history found, using mock data');
-        history = mockReports;
-      }
+      const history = getHistory() || [];
+      const safeHistory = history.filter(r => r && r.id && r.questions);
+      setAllReports(safeHistory);
 
-      let filtered = history;
+      let filtered = safeHistory;
       if (filter === 'completed') {
-        filtered = history.filter(r => r.status === 'completed');
+        filtered = safeHistory.filter(r => r.status === 'completed');
       } else if (filter === 'draft') {
-        filtered = history.filter(r => r.status === 'draft');
+        filtered = safeHistory.filter(r => r.status === 'draft');
       }
 
       setReports(filtered);
     } catch (e) {
       console.error('[HistoryPage] Failed to load reports', e);
       setReports([]);
+      setAllReports([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [getHistory, filter]);
+
+  useEffect(() => {
+    loadReports();
+  }, [loadReports]);
+
+  useDidShow(() => {
+    loadReports();
+  });
 
   const handleViewDetail = (report: ReportData) => {
-    console.log('[HistoryPage] View detail', report.id);
     Taro.navigateTo({
       url: `/pages/detail/index?id=${report.id}`
     });
@@ -95,10 +92,9 @@ const HistoryPage: React.FC = () => {
   };
 
   const getFilterCount = (type: FilterType) => {
-    const history = getHistory();
-    const data = history.length > 0 ? history : mockReports;
+    const data = allReports || [];
     if (type === 'all') return data.length;
-    return data.filter(r => r.status === type).length;
+    return data.filter(r => r && r.status === type).length;
   };
 
   return (
@@ -139,7 +135,7 @@ const HistoryPage: React.FC = () => {
             <Text className={styles.emptyIcon}>📋</Text>
             <Text className={styles.emptyTitle}>暂无专报记录</Text>
             <Text className={styles.emptyDesc}>
-              {filter === 'completed' 
+              {filter === 'completed'
                 ? '还没有已完成的专报，快去创建一份吧'
                 : filter === 'draft'
                 ? '还没有草稿，快去创建一份吧'

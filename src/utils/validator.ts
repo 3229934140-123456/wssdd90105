@@ -1,7 +1,4 @@
-export interface ValidationResult {
-  level: 'info' | 'warning' | 'error';
-  message: string;
-}
+import type { ValidationResult } from '@/types/report';
 
 const VAGUE_EXPRESSIONS = [
   '等等', '等', '之类的', '什么的', '一些', '有些', '有的',

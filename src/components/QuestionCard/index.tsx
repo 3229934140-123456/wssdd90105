@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, Text, Textarea, Button } from '@tarojs/components';
 import classnames from 'classnames';
-import { ValidationResult } from '@/utils/validator';
+import type { ValidationResult } from '@/types/report';
 import styles from './index.module.scss';
 
 interface QuestionCardProps {

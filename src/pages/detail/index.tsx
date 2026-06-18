@@ -3,41 +3,21 @@ import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
 import { useReport } from '@/store/ReportContext';
-import { ReportData } from '@/types/report';
-import { mockReports } from '@/data/mockReports';
+import type { ReportData } from '@/types/report';
 import styles from './index.module.scss';
 
 const DetailPage: React.FC = () => {
   const router = useRouter();
-  const { getHistory, loadDraft } = useReport();
+  const { getReportById, loadDraft } = useReport();
   const [report, setReport] = useState<ReportData | null>(null);
 
   useEffect(() => {
     const id = router.params.id;
-    console.log('[DetailPage] Report ID:', id);
-    loadReport(id);
-  }, [router.params.id]);
-
-  const loadReport = (id?: string) => {
-    if (!id) {
-      setReport(null);
-      return;
+    if (id) {
+      const found = getReportById(id);
+      setReport(found);
     }
-
-    try {
-      const history = getHistory();
-      let found = history.find(r => r.id === id);
-      
-      if (!found) {
-        found = mockReports.find(r => r.id === id);
-      }
-
-      setReport(found || null);
-    } catch (e) {
-      console.error('[DetailPage] Failed to load report', e);
-      setReport(null);
-    }
-  };
+  }, [router.params.id, getReportById]);
 
   const handleEdit = () => {
     if (report) {
@@ -62,7 +42,7 @@ const DetailPage: React.FC = () => {
 
   const getCompletedCount = () => {
     if (!report) return 0;
-    return report.questions.filter(q => q.isCompleted).length;
+    return report.questions.filter(q => q && q.isCompleted).length;
   };
 
   if (!report) {

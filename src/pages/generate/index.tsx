@@ -1,55 +1,44 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
 import { useReport } from '@/store/ReportContext';
-import { GenerateOptions, GeneratedReport, ReportData } from '@/types/report';
-import { mockReports } from '@/data/mockReports';
+import type { GenerateOptions, GeneratedReport, ReportData } from '@/types/report';
 import styles from './index.module.scss';
 
 const GeneratePage: React.FC = () => {
   const router = useRouter();
-  const { currentReport, generateReport, saveToHistory, createNewReport } = useReport();
+  const { getReportById, currentReport, saveToHistory, createNewReport, generateReportFromData } = useReport();
   const [report, setReport] = useState<ReportData | null>(null);
   const [options, setOptions] = useState<GenerateOptions>({
     versionType: 'simple',
     includeImages: false,
     includeAttachments: false
   });
-  const [generated, setGenerated] = useState<GeneratedReport | null>(null);
 
   useEffect(() => {
     const id = router.params.id;
     if (id) {
-      loadReportFromHistory(id);
+      const found = getReportById(id);
+      if (found) {
+        setReport(found);
+        setOptions(prev => ({
+          ...prev,
+          includeImages: found.hasImages || false,
+          includeAttachments: found.hasAttachments || false
+        }));
+      }
     } else if (currentReport) {
       setReport(currentReport);
     }
-  }, [router.params.id, currentReport]);
+  }, [router.params.id, currentReport, getReportById]);
 
-  useEffect(() => {
-    if (report) {
-      const result = generateReport(options);
-      setGenerated(result);
+  const generated: GeneratedReport = useMemo(() => {
+    if (!report) {
+      return { simpleVersion: '', detailedVersion: '' };
     }
-  }, [report, options, generateReport]);
-
-  const loadReportFromHistory = (id: string) => {
-    try {
-      let history = Taro.getStorageSync('report_history') || [];
-      let found = history.find((r: ReportData) => r.id === id);
-      
-      if (!found) {
-        found = mockReports.find(r => r.id === id);
-      }
-
-      if (found) {
-        setReport(found);
-      }
-    } catch (e) {
-      console.error('[GeneratePage] Failed to load report', e);
-    }
-  };
+    return generateReportFromData(report, options);
+  }, [report, options, generateReportFromData]);
 
   const handleVersionSelect = (type: 'simple' | 'detailed') => {
     setOptions(prev => ({ ...prev, versionType: type }));
@@ -64,11 +53,11 @@ const GeneratePage: React.FC = () => {
   };
 
   const handleCopy = () => {
-    const content = options.versionType === 'simple' 
-      ? generated?.simpleVersion 
+    const content = options.versionType === 'simple'
+      ? generated?.simpleVersion
       : generated?.detailedVersion;
-    
-    if (content) {
+
+    if (content && content.trim().length > 0) {
       Taro.setClipboardData({
         data: content,
         success: () => {
@@ -76,30 +65,44 @@ const GeneratePage: React.FC = () => {
             title: '已复制到剪贴板',
             icon: 'success'
           });
+        },
+        fail: () => {
+          Taro.showToast({
+            title: '复制失败',
+            icon: 'none'
+          });
         }
+      });
+    } else {
+      Taro.showToast({
+        title: '内容为空，无法复制',
+        icon: 'none'
       });
     }
   };
 
   const handleSave = () => {
-    if (report) {
-      const reportToSave = {
-        ...report,
-        hasImages: options.includeImages,
-        hasAttachments: options.includeAttachments,
-        status: 'completed' as const
-      };
-      saveToHistory(reportToSave);
-      Taro.showToast({
-        title: '专报已保存',
-        icon: 'success'
+    if (!report) return;
+
+    const reportToSave: ReportData = {
+      ...report,
+      hasImages: options.includeImages,
+      hasAttachments: options.includeAttachments,
+      status: 'completed',
+      updateTime: new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
+    };
+
+    saveToHistory(reportToSave);
+    Taro.showToast({
+      title: '专报已保存',
+      icon: 'success'
+    });
+
+    setTimeout(() => {
+      Taro.switchTab({
+        url: '/pages/history/index'
       });
-      setTimeout(() => {
-        Taro.switchTab({
-          url: '/pages/history/index'
-        });
-      }, 1500);
-    }
+    }, 1500);
   };
 
   const handleBack = () => {
@@ -115,14 +118,14 @@ const GeneratePage: React.FC = () => {
 
   const getPreviewContent = () => {
     if (!generated) return '';
-    return options.versionType === 'simple' 
-      ? generated.simpleVersion 
+    return options.versionType === 'simple'
+      ? generated.simpleVersion
       : generated.detailedVersion;
   };
 
   const getUnansweredCount = () => {
     if (!report) return 0;
-    return report.questions.filter(q => !q.userAnswer.trim()).length;
+    return report.questions.filter(q => !q.userAnswer || !q.userAnswer.trim()).length;
   };
 
   if (!report) {
@@ -148,6 +151,7 @@ const GeneratePage: React.FC = () => {
   }
 
   const unansweredCount = getUnansweredCount();
+  const previewContent = getPreviewContent();
 
   return (
     <View className={styles.container}>
@@ -168,38 +172,36 @@ const GeneratePage: React.FC = () => {
 
         <View className={styles.section}>
           <Text className={styles.sectionTitle}>选择专报版本</Text>
-          <View className={styles.versionCards}>
-            <View
-              className={classnames(styles.versionCard, options.versionType === 'simple' && styles.selected)}
-              onClick={() => handleVersionSelect('simple')}
-            >
-              <View className={styles.versionHeader}>
-                <Text className={styles.versionName}>简版报领导</Text>
-                <View className={styles.versionCheck}>
-                  <Text className={styles.versionCheckIcon}>✓</Text>
-                </View>
+          <View
+            className={classnames(styles.versionCard, options.versionType === 'simple' && styles.selected)}
+            onClick={() => handleVersionSelect('simple')}
+          >
+            <View className={styles.versionHeader}>
+              <Text className={styles.versionName}>简版报领导</Text>
+              <View className={styles.versionCheck}>
+                <Text className={styles.versionCheckIcon}>✓</Text>
               </View>
-              <Text className={styles.versionDesc}>
-                简明扼要，突出核心信息，适合快速汇报给领导了解情况。
-              </Text>
-              <Text className={styles.versionTag}>约300字</Text>
             </View>
+            <Text className={styles.versionDesc}>
+              简明扼要，突出核心信息，适合快速汇报给领导了解情况。
+            </Text>
+            <Text className={styles.versionTag}>约300字</Text>
+          </View>
 
-            <View
-              className={classnames(styles.versionCard, options.versionType === 'detailed' && styles.selected)}
-              onClick={() => handleVersionSelect('detailed')}
-            >
-              <View className={styles.versionHeader}>
-                <Text className={styles.versionName}>详细版报宣传部门</Text>
-                <View className={styles.versionCheck}>
-                  <Text className={styles.versionCheckIcon}>✓</Text>
-                </View>
+          <View
+            className={classnames(styles.versionCard, options.versionType === 'detailed' && styles.selected)}
+            onClick={() => handleVersionSelect('detailed')}
+          >
+            <View className={styles.versionHeader}>
+              <Text className={styles.versionName}>详细版报宣传部门</Text>
+              <View className={styles.versionCheck}>
+                <Text className={styles.versionCheckIcon}>✓</Text>
               </View>
-              <Text className={styles.versionDesc}>
-                内容详实，包含事件概况、传播态势、处置措施、困难问题、下一步打算等完整内容，适合报送宣传或网信部门。
-              </Text>
-              <Text className={styles.versionTag}>约800字</Text>
             </View>
+            <Text className={styles.versionDesc}>
+              内容详实，包含事件概况、传播态势、处置措施、困难问题、下一步打算等完整内容，适合报送宣传或网信部门。
+            </Text>
+            <Text className={styles.versionTag}>约800字</Text>
           </View>
         </View>
 
@@ -232,7 +234,7 @@ const GeneratePage: React.FC = () => {
             </Button>
           </View>
           <View className={styles.previewContent}>
-            <Text className={styles.previewText}>{getPreviewContent()}</Text>
+            <Text className={styles.previewText} selectable>{previewContent || '暂无内容，请检查填写信息'}</Text>
           </View>
         </View>
       </ScrollView>
