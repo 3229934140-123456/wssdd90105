@@ -129,6 +129,38 @@ const DetailPage: React.FC = () => {
             <Text className={styles.optionValue}>{report.hasAttachments ? '已包含' : '未包含'}</Text>
           </View>
         </View>
+
+        {report.submitInfo && (report.submitInfo.reportUnit || report.submitInfo.approver || report.submitInfo.reporter || report.submitInfo.reporterPhone) && (
+          <View className={styles.submitInfoSection}>
+            <Text className={styles.submitInfoTitle}>📨 报送信息</Text>
+            <View className={styles.submitInfoGrid}>
+              <View className={styles.submitInfoRow}>
+                <Text className={styles.submitInfoLabel}>报送单位</Text>
+                <Text className={styles.submitInfoValue}>
+                  {report.submitInfo.reportUnit || <Text className={styles.submitInfoEmpty}>未填写</Text>}
+                </Text>
+              </View>
+              <View className={styles.submitInfoRow}>
+                <Text className={styles.submitInfoLabel}>签批人</Text>
+                <Text className={styles.submitInfoValue}>
+                  {report.submitInfo.approver || <Text className={styles.submitInfoEmpty}>未填写</Text>}
+                </Text>
+              </View>
+              <View className={styles.submitInfoRow}>
+                <Text className={styles.submitInfoLabel}>报送人</Text>
+                <Text className={styles.submitInfoValue}>
+                  {report.submitInfo.reporter || <Text className={styles.submitInfoEmpty}>未填写</Text>}
+                </Text>
+              </View>
+              <View className={styles.submitInfoRow}>
+                <Text className={styles.submitInfoLabel}>联系电话</Text>
+                <Text className={styles.submitInfoValue}>
+                  {report.submitInfo.reporterPhone || <Text className={styles.submitInfoEmpty}>未填写</Text>}
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
       </ScrollView>
 
       <View className={styles.navigationBar}>

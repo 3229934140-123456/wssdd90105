@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import classnames from 'classnames';
@@ -21,12 +21,6 @@ const CreatePage: React.FC = () => {
     prevQuestion,
     saveDraft
   } = useReport();
-
-  useEffect(() => {
-    if (!currentReport) {
-      console.log('[CreatePage] No current report, creating new one');
-    }
-  }, [currentReport]);
 
   const handleCreateNew = () => {
     createNewReport();
@@ -117,7 +111,6 @@ const CreatePage: React.FC = () => {
   const currentQuestion = currentReport.questions[currentQuestionIndex];
   const isLastQuestion = currentQuestionIndex === currentReport.questions.length - 1;
   const isFirstQuestion = currentQuestionIndex === 0;
-  const allCompleted = currentReport.questions.every(q => q.isCompleted);
   const hasAnswer = currentQuestion.userAnswer.trim().length > 0;
 
   return (

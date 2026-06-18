@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import Taro from '@tarojs/taro';
-import type { ReportData, QuestionAnswer, GenerateOptions, GeneratedReport, ValidationResult } from '@/types/report';
+import type {
+  ReportData,
+  QuestionAnswer,
+  GenerateOptions,
+  GeneratedReport,
+  ValidationResult,
+  SubmitInfo
+} from '@/types/report';
 import { QUESTION_LIST } from '@/types/report';
 import { normalizeAnswer } from '@/utils/normalize';
 import { validateAnswer } from '@/utils/validator';
@@ -8,6 +15,13 @@ import { mockReports } from '@/data/mockReports';
 
 const STORAGE_KEY = 'report_drafts';
 const HISTORY_KEY = 'report_history';
+
+const DEFAULT_SUBMIT_INFO: SubmitInfo = {
+  reportUnit: '',
+  approver: '',
+  reporter: '',
+  reporterPhone: ''
+};
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
@@ -31,6 +45,23 @@ function initializeQuestions(): QuestionAnswer[] {
     suggestions: [],
     isCompleted: false
   }));
+}
+
+function normalizeSubmitInfo(raw: Partial<SubmitInfo> | undefined): SubmitInfo {
+  return {
+    reportUnit: raw?.reportUnit || '',
+    approver: raw?.approver || '',
+    reporter: raw?.reporter || '',
+    reporterPhone: raw?.reporterPhone || ''
+  };
+}
+
+function normalizeReportData(raw: any): ReportData {
+  if (!raw) return raw;
+  return {
+    ...raw,
+    submitInfo: normalizeSubmitInfo(raw.submitInfo)
+  };
 }
 
 function safeGetStorage<T>(key: string, fallback: T): T {
@@ -61,7 +92,7 @@ export function generateReportFromData(report: ReportData, options: GenerateOpti
     return { simpleVersion: '', detailedVersion: '' };
   }
 
-  const { questions } = report;
+  const { questions, submitInfo } = report;
   const location = questions[0]?.normalizedAnswer || '';
   const complaint = questions[1]?.normalizedAnswer || '';
   const spread = questions[2]?.normalizedAnswer || '';
@@ -69,10 +100,15 @@ export function generateReportFromData(report: ReportData, options: GenerateOpti
   const support = questions[4]?.normalizedAnswer || '';
 
   const time = report.updateTime || getCurrentTime();
+  const unit = submitInfo?.reportUnit || 'XX镇党政办公室';
+  const approver = submitInfo?.approver || '________';
+  const reporter = submitInfo?.reporter || '________';
+  const phone = submitInfo?.reporterPhone || '________';
 
   const simpleVersion =
 `舆情专报（简版）
-${time}
+报送单位：${unit}
+报送时间：${time}
 
 一、基本情况
 ${location}
@@ -92,9 +128,9 @@ ${options.includeAttachments ? '【附相关附件】' : ''}`.trim();
 
   const detailedVersion =
 `舆情专报
-报送单位：XX镇党政办公室
+报送单位：${unit}
 报送时间：${time}
-签批人：________
+签批人：${approver}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -121,8 +157,8 @@ ${support}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-报送人：________
-联系电话：________
+报送人：${reporter}
+联系电话：${phone}
 
 ${options.includeImages ? '【附：现场图片及网络截图共若干张】\n' : ''}
 ${options.includeAttachments ? '【附：相关材料附件清单】\n1. 事件初步调查情况说明\n2. 舆情监测数据统计表\n3. 现场处置工作记录\n' : ''}`.trim();
@@ -141,6 +177,7 @@ interface ReportContextType {
   nextQuestion: () => void;
   prevQuestion: () => void;
   saveDraft: () => void;
+  updateSubmitInfo: (info: Partial<SubmitInfo>) => void;
   generateReport: (options: GenerateOptions) => GeneratedReport;
   generateReportFromData: (report: ReportData, options: GenerateOptions) => GeneratedReport;
   saveToHistory: (report: ReportData) => void;
@@ -168,7 +205,8 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       questions: initializeQuestions(),
       hasImages: false,
       hasAttachments: false,
-      status: 'draft'
+      status: 'draft',
+      submitInfo: { ...DEFAULT_SUBMIT_INFO }
     };
     setCurrentReportState(newReport);
     setCurrentQuestionIndex(0);
@@ -176,9 +214,20 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setCurrentReport = useCallback((report: ReportData) => {
-    setCurrentReportState(report);
+    setCurrentReportState(normalizeReportData(report));
     setCurrentQuestionIndex(0);
     setValidationResults([]);
+  }, []);
+
+  const updateSubmitInfo = useCallback((info: Partial<SubmitInfo>) => {
+    setCurrentReportState(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        submitInfo: { ...prev.submitInfo, ...info },
+        updateTime: getCurrentTime()
+      };
+    });
   }, []);
 
   const updateAnswer = useCallback((questionId: number, answer: string) => {
@@ -251,10 +300,11 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     try {
       const drafts: ReportData[] = safeGetStorage<ReportData[]>(STORAGE_KEY, []);
       const existingIndex = drafts.findIndex(d => d.id === currentReport.id);
+      const toSave = normalizeReportData({ ...currentReport, updateTime: getCurrentTime() });
       if (existingIndex >= 0) {
-        drafts[existingIndex] = { ...currentReport, updateTime: getCurrentTime() };
+        drafts[existingIndex] = toSave;
       } else {
-        drafts.unshift({ ...currentReport, updateTime: getCurrentTime() });
+        drafts.unshift(toSave);
       }
       safeSetStorage(STORAGE_KEY, drafts);
     } catch (e) {
@@ -272,11 +322,11 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const saveToHistory = useCallback((report: ReportData) => {
     try {
       const history: ReportData[] = safeGetStorage<ReportData[]>(HISTORY_KEY, []);
-      const savedReport: ReportData = {
+      const savedReport: ReportData = normalizeReportData({
         ...report,
         status: 'completed',
         updateTime: getCurrentTime()
-      };
+      });
       const existingIndex = history.findIndex(r => r.id === savedReport.id);
       if (existingIndex >= 0) {
         history[existingIndex] = savedReport;
@@ -293,12 +343,12 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     try {
       const storage = safeGetStorage<ReportData[]>(HISTORY_KEY, []);
       if (storage && storage.length > 0) {
-        return storage;
+        return storage.map(normalizeReportData);
       }
-      return mockReports;
+      return mockReports.map(normalizeReportData);
     } catch (e) {
       console.error('[ReportContext] getHistory error', e);
-      return mockReports;
+      return mockReports.map(normalizeReportData);
     }
   }, []);
 
@@ -309,7 +359,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       if (!found) {
         found = mockReports.find(r => r.id === id) || null;
       }
-      return found || null;
+      return found ? normalizeReportData(found) : null;
     } catch (e) {
       console.error('[ReportContext] getReportById error', e);
       return null;
@@ -340,7 +390,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         draft = getReportById(id);
       }
       if (draft) {
-        setCurrentReportState(draft);
+        setCurrentReportState(normalizeReportData(draft));
         setCurrentQuestionIndex(0);
         setValidationResults([]);
       }
@@ -361,6 +411,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       nextQuestion,
       prevQuestion,
       saveDraft,
+      updateSubmitInfo,
       generateReport,
       generateReportFromData,
       saveToHistory,

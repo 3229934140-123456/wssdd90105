@@ -13,6 +13,13 @@ export interface QuestionAnswer {
   isCompleted: boolean;
 }
 
+export interface SubmitInfo {
+  reportUnit: string;
+  approver: string;
+  reporter: string;
+  reporterPhone: string;
+}
+
 export interface ReportData {
   id: string;
   title: string;
@@ -22,6 +29,7 @@ export interface ReportData {
   hasImages: boolean;
   hasAttachments: boolean;
   status: 'draft' | 'completed';
+  submitInfo: SubmitInfo;
 }
 
 export interface GenerateOptions {

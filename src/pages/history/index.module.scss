@@ -134,3 +134,88 @@
   margin-bottom: $spacing-md;
   display: block;
 }
+
+.searchBar {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-md;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-lg;
+  display: flex;
+  align-items: center;
+  gap: $spacing-md;
+}
+
+.searchInputWrapper {
+  flex: 1;
+  background-color: $color-bg-page;
+  border-radius: $radius-button;
+  padding: $spacing-sm $spacing-md;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  font-size: $font-size-md;
+  margin-right: $spacing-sm;
+  color: $color-text-tertiary;
+}
+
+.searchInput {
+  flex: 1;
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.sortButton {
+  @include button-reset;
+  height: $button-height-md;
+  min-width: 140rpx;
+  padding: 0 $spacing-md;
+  background-color: $color-bg-hover;
+  border: none;
+  border-radius: $radius-button;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  transition: all $transition-base;
+
+  &.active {
+    background-color: rgba(43, 87, 154, 0.1);
+    color: $color-info;
+  }
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.95);
+  }
+}
+
+.sectionGroup {
+  margin-bottom: $spacing-xl;
+}
+
+.sectionGroupTitle {
+  display: flex;
+  align-items: center;
+  margin-bottom: $spacing-md;
+}
+
+.sectionGroupIcon {
+  font-size: $font-size-lg;
+  margin-right: $spacing-sm;
+}
+
+.sectionGroupLabel {
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.sectionGroupCount {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+  margin-left: $spacing-sm;
+}

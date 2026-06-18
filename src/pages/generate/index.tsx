@@ -1,15 +1,30 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, Button, ScrollView } from '@tarojs/components';
+import { View, Text, Button, ScrollView, Input } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
 import { useReport } from '@/store/ReportContext';
-import type { GenerateOptions, GeneratedReport, ReportData } from '@/types/report';
+import type { GenerateOptions, GeneratedReport, ReportData, SubmitInfo } from '@/types/report';
 import styles from './index.module.scss';
 
 const GeneratePage: React.FC = () => {
   const router = useRouter();
-  const { getReportById, currentReport, saveToHistory, createNewReport, generateReportFromData } = useReport();
+  const {
+    getReportById,
+    currentReport,
+    saveToHistory,
+    createNewReport,
+    generateReportFromData,
+    updateSubmitInfo,
+    setCurrentReport
+  } = useReport();
+
   const [report, setReport] = useState<ReportData | null>(null);
+  const [submitInfo, setLocalSubmitInfo] = useState<SubmitInfo>({
+    reportUnit: '',
+    approver: '',
+    reporter: '',
+    reporterPhone: ''
+  });
   const [options, setOptions] = useState<GenerateOptions>({
     versionType: 'simple',
     includeImages: false,
@@ -22,23 +37,43 @@ const GeneratePage: React.FC = () => {
       const found = getReportById(id);
       if (found) {
         setReport(found);
+        setLocalSubmitInfo(found.submitInfo || {
+          reportUnit: '', approver: '', reporter: '', reporterPhone: ''
+        });
         setOptions(prev => ({
           ...prev,
           includeImages: found.hasImages || false,
           includeAttachments: found.hasAttachments || false
         }));
+        setCurrentReport(found);
       }
     } else if (currentReport) {
       setReport(currentReport);
+      setLocalSubmitInfo(currentReport.submitInfo || {
+        reportUnit: '', approver: '', reporter: '', reporterPhone: ''
+      });
     }
-  }, [router.params.id, currentReport, getReportById]);
+  }, [router.params.id, currentReport, getReportById, setCurrentReport]);
+
+  useEffect(() => {
+    updateSubmitInfo(submitInfo);
+  }, [submitInfo, updateSubmitInfo]);
+
+  const fullReportData = useMemo<ReportData | null>(() => {
+    if (!report) return null;
+    return { ...report, submitInfo };
+  }, [report, submitInfo]);
 
   const generated: GeneratedReport = useMemo(() => {
-    if (!report) {
+    if (!fullReportData) {
       return { simpleVersion: '', detailedVersion: '' };
     }
-    return generateReportFromData(report, options);
-  }, [report, options, generateReportFromData]);
+    return generateReportFromData(fullReportData, options);
+  }, [fullReportData, options, generateReportFromData]);
+
+  const handleSubmitInfoChange = (field: keyof SubmitInfo, value: string) => {
+    setLocalSubmitInfo(prev => ({ ...prev, [field]: value }));
+  };
 
   const handleVersionSelect = (type: 'simple' | 'detailed') => {
     setOptions(prev => ({ ...prev, versionType: type }));
@@ -86,10 +121,10 @@ const GeneratePage: React.FC = () => {
 
     const reportToSave: ReportData = {
       ...report,
+      submitInfo,
       hasImages: options.includeImages,
       hasAttachments: options.includeAttachments,
-      status: 'completed',
-      updateTime: new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
+      status: 'completed'
     };
 
     saveToHistory(reportToSave);
@@ -170,6 +205,53 @@ const GeneratePage: React.FC = () => {
           </View>
         )}
 
+        <View className={styles.submitForm}>
+          <Text className={styles.submitFormTitle}>📨 报送信息</Text>
+          <View className={styles.submitFormGrid}>
+            <View className={styles.submitField}>
+              <Text className={styles.submitLabel}>报送单位</Text>
+              <Input
+                className={styles.submitInput}
+                placeholder="如：XX镇党政办公室"
+                placeholderClass={styles.submitInput}
+                value={submitInfo.reportUnit}
+                onInput={(e) => handleSubmitInfoChange('reportUnit', e.detail.value)}
+              />
+            </View>
+            <View className={styles.submitField}>
+              <Text className={styles.submitLabel}>签批人</Text>
+              <Input
+                className={styles.submitInput}
+                placeholder="如：张书记"
+                placeholderClass={styles.submitInput}
+                value={submitInfo.approver}
+                onInput={(e) => handleSubmitInfoChange('approver', e.detail.value)}
+              />
+            </View>
+            <View className={styles.submitField}>
+              <Text className={styles.submitLabel}>报送人</Text>
+              <Input
+                className={styles.submitInput}
+                placeholder="请输入报送人姓名"
+                placeholderClass={styles.submitInput}
+                value={submitInfo.reporter}
+                onInput={(e) => handleSubmitInfoChange('reporter', e.detail.value)}
+              />
+            </View>
+            <View className={styles.submitField}>
+              <Text className={styles.submitLabel}>联系电话</Text>
+              <Input
+                className={styles.submitInput}
+                type="number"
+                placeholder="请输入联系电话"
+                placeholderClass={styles.submitInput}
+                value={submitInfo.reporterPhone}
+                onInput={(e) => handleSubmitInfoChange('reporterPhone', e.detail.value)}
+              />
+            </View>
+          </View>
+        </View>
+
         <View className={styles.section}>
           <Text className={styles.sectionTitle}>选择专报版本</Text>
           <View
@@ -208,13 +290,13 @@ const GeneratePage: React.FC = () => {
         <View className={styles.section}>
           <Text className={styles.sectionTitle}>附加内容</Text>
           <View className={styles.checkboxRow} onClick={handleImageToggle}>
-            <View className={classnames(styles.checkbox, options.includeImages && styles.checked)}>
+            <View className={classnames(styles.checkbox, options.includeImages && styles.checked}>
               <Text className={styles.checkboxIcon}>✓</Text>
             </View>
             <Text className={styles.checkboxLabel}>加入图片说明</Text>
           </View>
           <View className={styles.checkboxRow} onClick={handleAttachmentToggle}>
-            <View className={classnames(styles.checkbox, options.includeAttachments && styles.checked)}>
+            <View className={classnames(styles.checkbox, options.includeAttachments && styles.checked}>
               <Text className={styles.checkboxIcon}>✓</Text>
             </View>
             <Text className={styles.checkboxLabel}>加入附件清单</Text>

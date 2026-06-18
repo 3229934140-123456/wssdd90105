@@ -9,6 +9,12 @@ export const mockReports: ReportData[] = [
     status: 'completed',
     hasImages: true,
     hasAttachments: true,
+    submitInfo: {
+      reportUnit: 'XX镇党政办公室',
+      approver: '张书记',
+      reporter: '李秘书',
+      reporterPhone: '13800138001'
+    },
     questions: [
       {
         id: 1,
@@ -79,6 +85,12 @@ export const mockReports: ReportData[] = [
     status: 'completed',
     hasImages: false,
     hasAttachments: true,
+    submitInfo: {
+      reportUnit: 'XX镇党政办公室',
+      approver: '王镇长',
+      reporter: '赵秘书',
+      reporterPhone: '13800138002'
+    },
     questions: [
       {
         id: 1,
@@ -140,6 +152,12 @@ export const mockReports: ReportData[] = [
     status: 'draft',
     hasImages: false,
     hasAttachments: false,
+    submitInfo: {
+      reportUnit: '',
+      approver: '',
+      reporter: '',
+      reporterPhone: ''
+    },
     questions: [
       {
         id: 1,
