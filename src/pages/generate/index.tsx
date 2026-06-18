@@ -42,11 +42,14 @@ const GeneratePage: React.FC = () => {
         setLocalSubmitInfo(found.submitInfo || {
           reportUnit: '', approver: '', reporter: '', reporterPhone: ''
         });
-        setOptions(prev => ({
-          ...prev,
-          includeImages: found.hasImages || false,
-          includeAttachments: found.hasAttachments || false
-        }));
+        const restoredOptions = found.lastOptions
+          ? { ...found.lastOptions }
+          : {
+              versionType: 'simple' as const,
+              includeImages: found.hasImages || false,
+              includeAttachments: found.hasAttachments || false
+            };
+        setOptions(restoredOptions);
         return;
       }
     }
@@ -55,6 +58,9 @@ const GeneratePage: React.FC = () => {
       setLocalSubmitInfo(currentReport.submitInfo || {
         reportUnit: '', approver: '', reporter: '', reporterPhone: ''
       });
+      if (currentReport.lastOptions) {
+        setOptions({ ...currentReport.lastOptions });
+      }
     }
   }, []);
 
@@ -123,9 +129,11 @@ const GeneratePage: React.FC = () => {
       submitInfo,
       hasImages: options.includeImages,
       hasAttachments: options.includeAttachments,
+      lastOptions: { ...options },
       status: 'completed'
     };
 
+    setReport(reportToSave);
     saveToHistory(reportToSave);
     Taro.showToast({
       title: '专报已保存',

@@ -17,6 +17,11 @@ const HistoryPage: React.FC = () => {
   const [sortType, setSortType] = useState<SortType>('desc');
   const [allReports, setAllReports] = useState<ReportData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
+  const [filterUnit, setFilterUnit] = useState('');
+  const [filterApprover, setFilterApprover] = useState('');
+  const [filterHasImage, setFilterHasImage] = useState<boolean | null>(null);
+  const [filterHasAttachment, setFilterHasAttachment] = useState<boolean | null>(null);
 
   const loadReports = useCallback(() => {
     setIsLoading(true);
@@ -61,6 +66,24 @@ const HistoryPage: React.FC = () => {
       });
     }
 
+    if (filterUnit.trim().length > 0) {
+      const kwUnit = filterUnit.trim().toLowerCase();
+      list = list.filter(r => (r.submitInfo?.reportUnit || '').toLowerCase().includes(kwUnit));
+    }
+
+    if (filterApprover.trim().length > 0) {
+      const kwApprover = filterApprover.trim().toLowerCase();
+      list = list.filter(r => (r.submitInfo?.approver || '').toLowerCase().includes(kwApprover));
+    }
+
+    if (filterHasImage !== null) {
+      list = list.filter(r => !!r.hasImages === filterHasImage);
+    }
+
+    if (filterHasAttachment !== null) {
+      list = list.filter(r => !!r.hasAttachments === filterHasAttachment);
+    }
+
     list.sort((a, b) => {
       const ta = new Date(a.updateTime || a.createTime || 0).getTime();
       const tb = new Date(b.updateTime || b.createTime || 0).getTime();
@@ -68,7 +91,7 @@ const HistoryPage: React.FC = () => {
     });
 
     return list;
-  }, [allReports, filter, keyword, sortType]);
+  }, [allReports, filter, keyword, sortType, filterUnit, filterApprover, filterHasImage, filterHasAttachment]);
 
   const draftList = useMemo(() => displayReports.filter(r => r.status === 'draft'), [displayReports]);
   const completedList = useMemo(() => displayReports.filter(r => r.status === 'completed'), [displayReports]);
@@ -124,6 +147,23 @@ const HistoryPage: React.FC = () => {
     const data = allReports || [];
     if (type === 'all') return data.length;
     return data.filter(r => r && r.status === type).length;
+  };
+
+  const hasAdvancedFilter = filterUnit || filterApprover || filterHasImage !== null || filterHasAttachment !== null;
+
+  const toggleHasImage = () => {
+    setFilterHasImage(prev => prev === null ? true : prev === true ? false : null);
+  };
+
+  const toggleHasAttachment = () => {
+    setFilterHasAttachment(prev => prev === null ? true : prev === true ? false : null);
+  };
+
+  const resetAdvancedFilter = () => {
+    setFilterUnit('');
+    setFilterApprover('');
+    setFilterHasImage(null);
+    setFilterHasAttachment(null);
   };
 
   const renderGroup = (title: string, icon: string, list: ReportData[]) => {
@@ -194,7 +234,63 @@ const HistoryPage: React.FC = () => {
           >
             草稿 ({getFilterCount('draft')})
           </Button>
+          <Button
+            className={classnames(styles.filterTab, showAdvancedFilter && styles.active)}
+            onClick={() => setShowAdvancedFilter(prev => !prev)}
+          >
+            筛选{hasAdvancedFilter ? ' *' : ''}
+          </Button>
         </View>
+
+        {showAdvancedFilter && (
+          <View className={styles.filterPanel}>
+            <View className={styles.filterRow}>
+              <Text className={styles.filterLabel}>报送单位</Text>
+              <Input
+                className={styles.filterInput}
+                placeholder="模糊匹配报送单位"
+                placeholderClass={styles.filterInput}
+                value={filterUnit}
+                onInput={(e) => setFilterUnit(e.detail.value)}
+              />
+            </View>
+            <View className={styles.filterRow}>
+              <Text className={styles.filterLabel}>签批人</Text>
+              <Input
+                className={styles.filterInput}
+                placeholder="模糊匹配签批人"
+                placeholderClass={styles.filterInput}
+                value={filterApprover}
+                onInput={(e) => setFilterApprover(e.detail.value)}
+              />
+            </View>
+            <View className={styles.filterRow}>
+              <Text className={styles.filterLabel}>图片附件</Text>
+              <View className={styles.filterToggleRow}>
+                <Button
+                  className={classnames(styles.filterToggle, filterHasImage === true && styles.active)}
+                  onClick={toggleHasImage}
+                >
+                  📷 {filterHasImage === null ? '全部' : filterHasImage === true ? '含图片' : '不含图片'}
+                </Button>
+                <Button
+                  className={classnames(styles.filterToggle, filterHasAttachment === true && styles.active)}
+                  onClick={toggleHasAttachment}
+                >
+                  📎 {filterHasAttachment === null ? '全部' : filterHasAttachment === true ? '含附件' : '不含附件'}
+                </Button>
+                {hasAdvancedFilter && (
+                  <Button
+                    className={styles.filterToggle}
+                    onClick={resetAdvancedFilter}
+                  >
+                    重置
+                  </Button>
+                )}
+              </View>
+            </View>
+          </View>
+        )}
 
         {isLoading ? (
           <View className={styles.loadingState}>
@@ -204,11 +300,11 @@ const HistoryPage: React.FC = () => {
           <View className={styles.emptyState}>
             <Text className={styles.emptyIcon}>📋</Text>
             <Text className={styles.emptyTitle}>
-              {keyword ? '未找到匹配的专报' : '暂无专报记录'}
+              {keyword || hasAdvancedFilter ? '未找到匹配的专报' : '暂无专报记录'}
             </Text>
             <Text className={styles.emptyDesc}>
-              {keyword
-                ? '试试更换关键词，或清空搜索条件'
+              {keyword || hasAdvancedFilter
+                ? '试试更换筛选条件，或清空搜索'
                 : filter === 'completed'
                 ? '还没有已完成的专报，快去创建一份吧'
                 : filter === 'draft'

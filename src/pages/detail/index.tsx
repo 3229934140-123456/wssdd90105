@@ -1,23 +1,46 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro, { useRouter } from '@tarojs/taro';
 import classnames from 'classnames';
-import { useReport } from '@/store/ReportContext';
-import type { ReportData } from '@/types/report';
+import { useReport, generateReportFromData } from '@/store/ReportContext';
+import type { ReportData, GenerateOptions, GeneratedReport } from '@/types/report';
 import styles from './index.module.scss';
 
 const DetailPage: React.FC = () => {
   const router = useRouter();
   const { getReportById, loadDraft } = useReport();
   const [report, setReport] = useState<ReportData | null>(null);
+  const [archiveVersion, setArchiveVersion] = useState<'simple' | 'detailed'>('simple');
 
   useEffect(() => {
     const id = router.params.id;
     if (id) {
       const found = getReportById(id);
       setReport(found);
+      if (found?.lastOptions?.versionType) {
+        setArchiveVersion(found.lastOptions.versionType);
+      }
     }
   }, [router.params.id, getReportById]);
+
+  const archiveOptions: GenerateOptions = useMemo(() => {
+    if (report?.lastOptions) {
+      return report.lastOptions;
+    }
+    return {
+      versionType: archiveVersion,
+      includeImages: report?.hasImages || false,
+      includeAttachments: report?.hasAttachments || false
+    };
+  }, [report, archiveVersion]);
+
+  const generatedArchive: GeneratedReport = useMemo(() => {
+    if (!report) return { simpleVersion: '', detailedVersion: '' };
+    return generateReportFromData(report, {
+      ...archiveOptions,
+      versionType: archiveVersion
+    });
+  }, [report, archiveOptions, archiveVersion]);
 
   const handleEdit = () => {
     if (report) {
@@ -32,6 +55,20 @@ const DetailPage: React.FC = () => {
     if (report) {
       Taro.navigateTo({
         url: `/pages/generate/index?id=${report.id}`
+      });
+    }
+  };
+
+  const handleCopyArchive = () => {
+    const content = archiveVersion === 'simple'
+      ? generatedArchive.simpleVersion
+      : generatedArchive.detailedVersion;
+    if (content && content.trim().length > 0) {
+      Taro.setClipboardData({
+        data: content,
+        success: () => {
+          Taro.showToast({ title: '已复制', icon: 'success' });
+        }
       });
     }
   };
@@ -57,6 +94,11 @@ const DetailPage: React.FC = () => {
       </View>
     );
   }
+
+  const isCompleted = report.status === 'completed';
+  const archiveContent = archiveVersion === 'simple'
+    ? generatedArchive.simpleVersion
+    : generatedArchive.detailedVersion;
 
   return (
     <View className={styles.container}>
@@ -158,6 +200,51 @@ const DetailPage: React.FC = () => {
                   {report.submitInfo.reporterPhone || <Text className={styles.submitInfoEmpty}>未填写</Text>}
                 </Text>
               </View>
+            </View>
+          </View>
+        )}
+
+        {isCompleted && (
+          <View className={styles.archiveSection}>
+            <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16rpx' }}>
+              <Text className={styles.archiveTitle}>📚 归档预览</Text>
+              <Button
+                className={styles.archiveVersionTab}
+                style={{ flex: 'none', minWidth: '120rpx', height: '64rpx', padding: '0 24rpx' }}
+                onClick={handleCopyArchive}
+              >
+                复制
+              </Button>
+            </View>
+            <View className={styles.archiveVersionTabs}>
+              <Button
+                className={classnames(styles.archiveVersionTab, archiveVersion === 'simple' && styles.active)}
+                onClick={() => setArchiveVersion('simple')}
+              >
+                简版
+              </Button>
+              <Button
+                className={classnames(styles.archiveVersionTab, archiveVersion === 'detailed' && styles.active)}
+                onClick={() => setArchiveVersion('detailed')}
+              >
+                详细版
+              </Button>
+            </View>
+            <View className={styles.archiveOptionsRow}>
+              <Text className={styles.archiveOptionTag}>
+                保存于 {report.updateTime}
+              </Text>
+              {report.hasImages && (
+                <Text className={styles.archiveOptionTag}>📷 含图片</Text>
+              )}
+              {report.hasAttachments && (
+                <Text className={styles.archiveOptionTag}>📎 含附件</Text>
+              )}
+            </View>
+            <View className={styles.archivePreview}>
+              <Text className={styles.archivePreviewText} selectable>
+                {archiveContent || <Text className={styles.archiveEmptyText}>暂无归档内容</Text>}
+              </Text>
             </View>
           </View>
         )}

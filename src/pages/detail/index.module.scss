@@ -322,3 +322,84 @@
 .submitInfoEmpty {
   color: $color-text-tertiary;
 }
+
+.archiveSection {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-xl;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-lg;
+}
+
+.archiveTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-md;
+  display: block;
+}
+
+.archiveVersionTabs {
+  display: flex;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-md;
+}
+
+.archiveVersionTab {
+  @include button-reset;
+  flex: 1;
+  height: $button-height-md;
+  background-color: $color-bg-page;
+  border: none;
+  border-radius: $radius-button;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  transition: all $transition-base;
+
+  &.active {
+    background-color: $color-primary;
+    color: $color-text-white;
+  }
+
+  &:active {
+    opacity: 0.9;
+  }
+}
+
+.archiveOptionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+  margin-bottom: $spacing-md;
+}
+
+.archiveOptionTag {
+  padding: $spacing-xs $spacing-sm;
+  background-color: rgba(196, 30, 58, 0.08);
+  color: $color-primary;
+  border-radius: $radius-sm;
+  font-size: $font-size-xs;
+}
+
+.archivePreview {
+  background-color: $color-bg-page;
+  border-radius: $radius-md;
+  padding: $spacing-lg;
+  max-height: 800rpx;
+  overflow: hidden;
+}
+
+.archivePreviewText {
+  font-size: $font-size-sm;
+  color: $color-text-primary;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.archiveEmptyText {
+  color: $color-text-tertiary;
+  font-size: $font-size-sm;
+  text-align: center;
+  padding: $spacing-lg 0;
+}

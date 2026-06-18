@@ -30,6 +30,8 @@ export interface ReportData {
   hasAttachments: boolean;
   status: 'draft' | 'completed';
   submitInfo: SubmitInfo;
+  lastOptions?: GenerateOptions;
+  currentQuestionIndex?: number;
 }
 
 export interface GenerateOptions {

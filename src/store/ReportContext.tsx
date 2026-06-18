@@ -22,6 +22,12 @@ const DEFAULT_SUBMIT_INFO: SubmitInfo = {
   reporterPhone: ''
 };
 
+const DEFAULT_LAST_OPTIONS: GenerateOptions = {
+  versionType: 'simple',
+  includeImages: false,
+  includeAttachments: false
+};
+
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
 }
@@ -55,11 +61,21 @@ function normalizeSubmitInfo(raw: Partial<SubmitInfo> | undefined): SubmitInfo {
   };
 }
 
+function normalizeLastOptions(raw: Partial<GenerateOptions> | undefined): GenerateOptions {
+  return {
+    versionType: raw?.versionType === 'detailed' ? 'detailed' : 'simple',
+    includeImages: !!raw?.includeImages,
+    includeAttachments: !!raw?.includeAttachments
+  };
+}
+
 function normalizeReportData(raw: any): ReportData {
   if (!raw) return raw;
   return {
     ...raw,
-    submitInfo: normalizeSubmitInfo(raw.submitInfo)
+    submitInfo: normalizeSubmitInfo(raw.submitInfo),
+    lastOptions: normalizeLastOptions(raw.lastOptions),
+    currentQuestionIndex: typeof raw.currentQuestionIndex === 'number' ? raw.currentQuestionIndex : undefined
   };
 }
 
@@ -195,6 +211,26 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [validationResults, setValidationResults] = useState<ValidationResult[]>([]);
 
+  const persistReportToHistory = useCallback((report: ReportData, questionIndex?: number) => {
+    try {
+      const history: ReportData[] = safeGetStorage<ReportData[]>(HISTORY_KEY, []);
+      const toSave: ReportData = normalizeReportData({
+        ...report,
+        updateTime: getCurrentTime(),
+        ...(typeof questionIndex === 'number' ? { currentQuestionIndex: questionIndex } : {})
+      });
+      const existingIndex = history.findIndex(d => d.id === toSave.id);
+      if (existingIndex >= 0) {
+        history[existingIndex] = toSave;
+      } else {
+        history.unshift(toSave);
+      }
+      safeSetStorage(HISTORY_KEY, history);
+    } catch (e) {
+      console.error('[ReportContext] persistReportToHistory error', e);
+    }
+  }, []);
+
   const createNewReport = useCallback(() => {
     const newReport: ReportData = {
       id: generateId(),
@@ -205,29 +241,38 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       hasImages: false,
       hasAttachments: false,
       status: 'draft',
-      submitInfo: { ...DEFAULT_SUBMIT_INFO }
+      submitInfo: { ...DEFAULT_SUBMIT_INFO },
+      lastOptions: { ...DEFAULT_LAST_OPTIONS },
+      currentQuestionIndex: 0
     };
     setCurrentReportState(newReport);
     setCurrentQuestionIndex(0);
     setValidationResults([]);
-  }, []);
+    persistReportToHistory(newReport, 0);
+  }, [persistReportToHistory]);
 
   const setCurrentReport = useCallback((report: ReportData) => {
-    setCurrentReportState(normalizeReportData(report));
-    setCurrentQuestionIndex(0);
+    const normalized = normalizeReportData(report);
+    setCurrentReportState(normalized);
+    const idx = typeof normalized.currentQuestionIndex === 'number'
+      ? normalized.currentQuestionIndex
+      : 0;
+    setCurrentQuestionIndex(idx);
     setValidationResults([]);
   }, []);
 
   const updateSubmitInfo = useCallback((info: Partial<SubmitInfo>) => {
     setCurrentReportState(prev => {
       if (!prev) return prev;
-      return {
+      const updated = {
         ...prev,
         submitInfo: { ...prev.submitInfo, ...info },
         updateTime: getCurrentTime()
       };
+      persistReportToHistory(updated, currentQuestionIndex);
+      return updated;
     });
-  }, []);
+  }, [persistReportToHistory, currentQuestionIndex]);
 
   const updateAnswer = useCallback((questionId: number, answer: string) => {
     setCurrentReportState(prev => {
@@ -242,9 +287,11 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         }
         return q;
       });
-      return { ...prev, questions, updateTime: getCurrentTime() };
+      const updated = { ...prev, questions, updateTime: getCurrentTime() };
+      persistReportToHistory(updated, currentQuestionIndex);
+      return updated;
     });
-  }, []);
+  }, [persistReportToHistory, currentQuestionIndex]);
 
   const confirmAnswer = useCallback((questionId: number) => {
     setCurrentReportState(prev => {
@@ -255,10 +302,12 @@ export function ReportProvider({ children }: { children: ReactNode }) {
         }
         return q;
       });
-      return { ...prev, questions, updateTime: getCurrentTime() };
+      const updated = { ...prev, questions, updateTime: getCurrentTime() };
+      persistReportToHistory(updated, currentQuestionIndex);
+      return updated;
     });
     setValidationResults([]);
-  }, []);
+  }, [persistReportToHistory, currentQuestionIndex]);
 
   const goToQuestion = useCallback((index: number) => {
     if (!currentReport) return;
@@ -270,44 +319,40 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       } else {
         setValidationResults([]);
       }
+      persistReportToHistory(currentReport, index);
     }
-  }, [currentReport]);
+  }, [currentReport, persistReportToHistory]);
 
   const nextQuestion = useCallback(() => {
     if (!currentReport) return;
     if (currentQuestionIndex < currentReport.questions.length - 1) {
-      setCurrentQuestionIndex(i => i + 1);
+      const nextIdx = currentQuestionIndex + 1;
+      setCurrentQuestionIndex(nextIdx);
       setValidationResults([]);
+      persistReportToHistory(currentReport, nextIdx);
     }
-  }, [currentReport, currentQuestionIndex]);
+  }, [currentReport, currentQuestionIndex, persistReportToHistory]);
 
   const prevQuestion = useCallback(() => {
+    if (!currentReport) return;
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(i => i - 1);
+      const prevIdx = currentQuestionIndex - 1;
+      setCurrentQuestionIndex(prevIdx);
       setValidationResults([]);
+      persistReportToHistory(currentReport, prevIdx);
     }
-  }, [currentQuestionIndex]);
+  }, [currentReport, currentQuestionIndex, persistReportToHistory]);
 
   const saveDraft = useCallback(() => {
     if (!currentReport) return;
-    try {
-      const history: ReportData[] = safeGetStorage<ReportData[]>(HISTORY_KEY, []);
-      const existingIndex = history.findIndex(d => d.id === currentReport.id);
-      const toSave = normalizeReportData({
-        ...currentReport,
-        status: 'draft',
-        updateTime: getCurrentTime()
-      });
-      if (existingIndex >= 0) {
-        history[existingIndex] = toSave;
-      } else {
-        history.unshift(toSave);
-      }
-      safeSetStorage(HISTORY_KEY, history);
-    } catch (e) {
-      console.error('[ReportContext] saveDraft error', e);
-    }
-  }, [currentReport]);
+    const toSave: ReportData = {
+      ...currentReport,
+      status: 'draft',
+      updateTime: getCurrentTime(),
+      currentQuestionIndex
+    };
+    persistReportToHistory(toSave, currentQuestionIndex);
+  }, [currentReport, currentQuestionIndex, persistReportToHistory]);
 
   const generateReport = useCallback((options: GenerateOptions): GeneratedReport => {
     if (!currentReport) {
@@ -318,23 +363,16 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
   const saveToHistory = useCallback((report: ReportData) => {
     try {
-      const history: ReportData[] = safeGetStorage<ReportData[]>(HISTORY_KEY, []);
       const savedReport: ReportData = normalizeReportData({
         ...report,
         status: 'completed',
         updateTime: getCurrentTime()
       });
-      const existingIndex = history.findIndex(r => r.id === savedReport.id);
-      if (existingIndex >= 0) {
-        history[existingIndex] = savedReport;
-      } else {
-        history.unshift(savedReport);
-      }
-      safeSetStorage(HISTORY_KEY, history);
+      persistReportToHistory(savedReport, typeof report.currentQuestionIndex === 'number' ? report.currentQuestionIndex : 0);
     } catch (e) {
       console.error('[ReportContext] saveToHistory error', e);
     }
-  }, []);
+  }, [persistReportToHistory]);
 
   const getHistory = useCallback((): ReportData[] => {
     try {
@@ -381,18 +419,22 @@ export function ReportProvider({ children }: { children: ReactNode }) {
 
   const loadDraft = useCallback((id: string) => {
     try {
-      const history: ReportData[] = safeGetStorage<ReportData[]>(HISTORY_KEY, []);
-      let draft = history.find(d => d.id === id);
-      if (!draft) {
-        draft = getReportById(id);
-      }
+      const draft = getReportById(id);
       if (draft) {
         const normalized = normalizeReportData(draft);
         setCurrentReportState(normalized);
-        const firstIncompleteIndex = normalized.questions.findIndex(q => !q.isCompleted);
-        const targetIndex = firstIncompleteIndex >= 0
-          ? firstIncompleteIndex
-          : Math.max(0, normalized.questions.length - 1);
+        const storedIdx = typeof normalized.currentQuestionIndex === 'number'
+          ? normalized.currentQuestionIndex
+          : -1;
+        let targetIndex: number;
+        if (storedIdx >= 0 && storedIdx < normalized.questions.length) {
+          targetIndex = storedIdx;
+        } else {
+          const firstIncompleteIndex = normalized.questions.findIndex(q => !q.isCompleted);
+          targetIndex = firstIncompleteIndex >= 0
+            ? firstIncompleteIndex
+            : Math.max(0, normalized.questions.length - 1);
+        }
         setCurrentQuestionIndex(targetIndex);
         const q = normalized.questions[targetIndex];
         if (q && q.normalizedAnswer) {
