@@ -1,0 +1,247 @@
+@use '@/styles/variables.scss' as *;
+
+.container {
+  min-height: 100vh;
+  background-color: $color-bg-page;
+  padding-bottom: 120rpx;
+}
+
+.header {
+  position: relative;
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
+  padding: 80rpx $spacing-lg $spacing-xl;
+  overflow: hidden;
+}
+
+.headerContent {
+  position: relative;
+  z-index: 1;
+}
+
+.title {
+  display: block;
+  font-size: 48rpx;
+  font-weight: $font-weight-bold;
+  color: $color-text-white;
+  margin-bottom: $spacing-sm;
+}
+
+.subtitle {
+  display: block;
+  font-size: $font-size-md;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.headerDecoration {
+  position: absolute;
+  top: -60rpx;
+  right: -60rpx;
+  width: 300rpx;
+  height: 300rpx;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: $radius-round;
+}
+
+.content {
+  padding: 0 $spacing-lg;
+  margin-top: -40rpx;
+  position: relative;
+  z-index: 2;
+}
+
+.statsRow {
+  display: flex;
+  gap: $spacing-md;
+  margin-bottom: $spacing-xl;
+}
+
+.statsCard {
+  flex: 1;
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg $spacing-md;
+  box-shadow: $shadow-card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.statsNumber {
+  font-size: 48rpx;
+  font-weight: $font-weight-bold;
+  color: $color-primary;
+  line-height: 1;
+  margin-bottom: $spacing-xs;
+}
+
+.statsLabel {
+  font-size: $font-size-xs;
+  color: $color-text-secondary;
+  text-align: center;
+}
+
+.sectionTitle {
+  margin: $spacing-lg 0 $spacing-md;
+}
+
+.sectionTitleText {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+}
+
+.actionCards {
+  gap: $spacing-md;
+}
+
+.actionCard {
+  display: flex;
+  align-items: center;
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-md;
+  transition: all $transition-base;
+
+  &:active {
+    transform: scale(0.98);
+    box-shadow: $shadow-card-hover;
+  }
+
+  &.primaryCard {
+    background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
+
+    .actionTitle,
+    .actionDesc {
+      color: $color-text-white;
+    }
+
+    .actionDesc {
+      opacity: 0.85;
+    }
+
+    .actionArrow {
+      color: $color-text-white;
+    }
+  }
+
+  &.secondaryCard {
+    border: 4rpx solid $color-border;
+  }
+}
+
+.actionIcon {
+  font-size: 56rpx;
+  margin-right: $spacing-lg;
+}
+
+.actionInfo {
+  flex: 1;
+}
+
+.actionTitle {
+  display: block;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-xs;
+}
+
+.actionDesc {
+  display: block;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.5;
+}
+
+.actionArrow {
+  font-size: 48rpx;
+  color: $color-text-tertiary;
+  margin-left: $spacing-md;
+}
+
+.guideCard {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+}
+
+.guideStep {
+  display: flex;
+  align-items: flex-start;
+
+  & + & {
+    margin-top: $spacing-lg;
+    padding-top: $spacing-lg;
+    border-top: 2rpx solid $color-divider;
+  }
+}
+
+.guideStepNumber {
+  flex-shrink: 0;
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: $radius-round;
+  background-color: $color-primary;
+  color: $color-text-white;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: $spacing-md;
+}
+
+.guideStepContent {
+  flex: 1;
+}
+
+.guideStepTitle {
+  display: block;
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-xs;
+}
+
+.guideStepDesc {
+  display: block;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.6;
+}
+
+.tipBox {
+  margin-top: $spacing-xl;
+  background-color: rgba(255, 193, 7, 0.1);
+  border-radius: $radius-md;
+  padding: $spacing-lg;
+  display: flex;
+  align-items: flex-start;
+  border-left: 8rpx solid #FFC107;
+}
+
+.tipIcon {
+  font-size: 36rpx;
+  margin-right: $spacing-md;
+  flex-shrink: 0;
+}
+
+.tipText {
+  flex: 1;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.7;
+}
+
+.footer {
+  padding: $spacing-xl $spacing-lg $spacing-lg;
+  text-align: center;
+}
+
+.footerText {
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}

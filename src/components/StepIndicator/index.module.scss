@@ -1,0 +1,87 @@
+@use '@/styles/variables.scss' as *;
+
+.container {
+  display: flex;
+  align-items: flex-start;
+  padding: $spacing-lg $spacing-lg;
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+}
+
+.stepItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  position: relative;
+
+  &.clickable {
+    cursor: pointer;
+  }
+}
+
+.stepCircle {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: $radius-round;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: $color-bg-hover;
+  border: 4rpx solid $color-border;
+  transition: all $transition-base;
+
+  .completed & {
+    background-color: $color-success;
+    border-color: $color-success;
+  }
+
+  .active & {
+    background-color: $color-primary;
+    border-color: $color-primary;
+  }
+}
+
+.stepNumber {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $color-text-tertiary;
+
+  .active & {
+    color: $color-text-white;
+  }
+}
+
+.checkIcon {
+  font-size: $font-size-sm;
+  color: $color-text-white;
+  font-weight: $font-weight-bold;
+}
+
+.stepTitle {
+  margin-top: $spacing-sm;
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+  text-align: center;
+  max-width: 120rpx;
+  line-height: 1.3;
+
+  .completed &,
+  .active & {
+    color: $color-text-primary;
+    font-weight: $font-weight-medium;
+  }
+}
+
+.stepLine {
+  flex: 1;
+  height: 4rpx;
+  background-color: $color-border;
+  margin-top: 30rpx;
+  transition: background-color $transition-base;
+
+  &.lineCompleted {
+    background-color: $color-success;
+  }
+}

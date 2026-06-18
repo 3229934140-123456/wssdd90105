@@ -1,0 +1,200 @@
+@use '@/styles/variables.scss' as *;
+
+.container {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-xl;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-lg;
+  transition: all $transition-base;
+
+  &.completed {
+    border: 4rpx solid $color-success;
+  }
+}
+
+.questionHeader {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: $spacing-lg;
+}
+
+.questionLabel {
+  flex-shrink: 0;
+  background-color: $color-primary;
+  color: $color-text-white;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  padding: $spacing-xs $spacing-sm;
+  border-radius: $radius-sm;
+  margin-right: $spacing-md;
+}
+
+.questionText {
+  flex: 1;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  line-height: 1.6;
+}
+
+.inputWrapper {
+  position: relative;
+  background-color: $color-bg-page;
+  border-radius: $radius-md;
+  border: 4rpx solid transparent;
+  padding: $spacing-lg;
+  transition: all $transition-base;
+
+  &.focused {
+    border-color: $color-primary;
+    background-color: $color-bg-card;
+  }
+}
+
+.textarea {
+  width: 100%;
+  min-height: 200rpx;
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  line-height: 1.8;
+  box-sizing: border-box;
+}
+
+.placeholder {
+  color: $color-text-tertiary;
+  font-size: $font-size-md;
+}
+
+.charCount {
+  position: absolute;
+  right: $spacing-lg;
+  bottom: $spacing-sm;
+  font-size: $font-size-xs;
+  color: $color-text-tertiary;
+}
+
+.normalizedBox {
+  margin-top: $spacing-lg;
+  background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+  border-radius: $radius-md;
+  padding: $spacing-lg;
+  border-left: 8rpx solid $color-success;
+}
+
+.normalizedHeader {
+  margin-bottom: $spacing-sm;
+}
+
+.normalizedLabel {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $color-success;
+}
+
+.normalizedText {
+  font-size: $font-size-md;
+  color: $color-text-primary;
+  line-height: 1.8;
+}
+
+.suggestionsBox {
+  margin-top: $spacing-lg;
+  background-color: $color-bg-tip;
+  border-radius: $radius-md;
+  padding: $spacing-lg;
+}
+
+.suggestionsTitle {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-md;
+  display: block;
+}
+
+.suggestionItem {
+  display: flex;
+  align-items: flex-start;
+  padding: $spacing-sm 0;
+
+  & + & {
+    border-top: 2rpx solid rgba(255, 125, 0, 0.2);
+  }
+
+  &.error {
+    .suggestionIcon {
+      background-color: $color-error;
+      color: $color-text-white;
+    }
+  }
+
+  &.warning {
+    .suggestionIcon {
+      background-color: $color-warning;
+      color: $color-text-white;
+    }
+  }
+
+  &.info {
+    .suggestionIcon {
+      background-color: $color-info;
+      color: $color-text-white;
+    }
+  }
+}
+
+.suggestionIcon {
+  flex-shrink: 0;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: $radius-round;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-size-xs;
+  margin-right: $spacing-sm;
+  margin-top: 4rpx;
+}
+
+.suggestionText {
+  flex: 1;
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  line-height: 1.6;
+}
+
+.actionRow {
+  margin-top: $spacing-xl;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.confirmButton {
+  @include button-reset;
+  height: $button-height-md;
+  min-width: 200rpx;
+  padding: 0 $spacing-xl;
+  background-color: $color-bg-hover;
+  border: none;
+  border-radius: $radius-button;
+  font-size: $font-size-md;
+  color: $color-text-tertiary;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.98);
+  }
+
+  &.active {
+    background-color: $color-primary;
+    color: $color-text-white;
+  }
+
+  &[disabled] {
+    background-color: $color-bg-hover;
+    color: $color-text-disabled;
+    opacity: 1;
+  }
+}

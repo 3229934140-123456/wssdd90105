@@ -1,0 +1,129 @@
+@use '@/styles/variables.scss' as *;
+
+.container {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-card;
+  margin-bottom: $spacing-md;
+  transition: all $transition-base;
+
+  &:active {
+    transform: scale(0.98);
+    box-shadow: $shadow-card-hover;
+  }
+}
+
+.header {
+  margin-bottom: $spacing-md;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-sm;
+}
+
+.title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  flex: 1;
+}
+
+.statusTag {
+  padding: $spacing-xs $spacing-md;
+  border-radius: $radius-round;
+  margin-left: $spacing-sm;
+
+  &.completed {
+    background-color: rgba(0, 180, 42, 0.1);
+  }
+
+  &.draft {
+    background-color: rgba(255, 125, 0, 0.1);
+  }
+}
+
+.statusText {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+
+  .completed & {
+    color: $color-success;
+  }
+
+  .draft & {
+    color: $color-warning;
+  }
+}
+
+.time {
+  font-size: $font-size-sm;
+  color: $color-text-tertiary;
+}
+
+.content {
+  padding: $spacing-md 0;
+  border-top: 2rpx solid $color-divider;
+  border-bottom: 2rpx solid $color-divider;
+}
+
+.preview {
+  font-size: $font-size-md;
+  color: $color-text-secondary;
+  line-height: 1.6;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: $spacing-md;
+}
+
+.progress {
+  flex: 1;
+}
+
+.progressText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  margin-bottom: $spacing-sm;
+  display: block;
+}
+
+.progressBar {
+  height: 8rpx;
+  background-color: $color-bg-hover;
+  border-radius: $radius-round;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, $color-primary 0%, $color-success 100%);
+  border-radius: $radius-round;
+  transition: width $transition-base;
+}
+
+.deleteButton {
+  @include button-reset;
+  height: $button-height-sm;
+  min-width: 100rpx;
+  padding: 0 $spacing-md;
+  background-color: rgba(245, 63, 63, 0.1);
+  border: none;
+  border-radius: $radius-button;
+  font-size: $font-size-sm;
+  color: $color-error;
+  margin-left: $spacing-lg;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.95);
+    background-color: rgba(245, 63, 63, 0.2);
+  }
+}

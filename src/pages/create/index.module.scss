@@ -1,0 +1,150 @@
+@use '@/styles/variables.scss' as *;
+
+.container {
+  min-height: 100vh;
+  background-color: $color-bg-page;
+  padding-bottom: 200rpx;
+}
+
+.content {
+  padding: $spacing-lg;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx $spacing-xl;
+}
+
+.emptyIcon {
+  font-size: 120rpx;
+  margin-bottom: $spacing-lg;
+}
+
+.emptyTitle {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-text-primary;
+  margin-bottom: $spacing-sm;
+  text-align: center;
+}
+
+.emptyDesc {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+  text-align: center;
+  margin-bottom: $spacing-xl;
+  line-height: 1.6;
+}
+
+.emptyButton {
+  @include button-reset;
+  height: $button-height-lg;
+  min-width: 300rpx;
+  padding: 0 $spacing-xl;
+  background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
+  border: none;
+  border-radius: $radius-button;
+  font-size: $font-size-md;
+  color: $color-text-white;
+  font-weight: $font-weight-medium;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.98);
+  }
+}
+
+.progressTip {
+  margin-top: $spacing-md;
+  text-align: center;
+}
+
+.progressTipText {
+  font-size: $font-size-sm;
+  color: $color-text-secondary;
+}
+
+.navigationBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: $color-bg-card;
+  padding: $spacing-md $spacing-lg $spacing-xl;
+  box-shadow: $shadow-float;
+  z-index: 100;
+}
+
+.navButtons {
+  display: flex;
+  gap: $spacing-md;
+}
+
+.navButton {
+  @include button-reset;
+  flex: 1;
+  height: $button-height-lg;
+  border-radius: $radius-button;
+  font-size: $font-size-md;
+  font-weight: $font-weight-medium;
+  transition: all $transition-base;
+  border: none;
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.98);
+  }
+
+  &.prevButton {
+    background-color: $color-bg-hover;
+    color: $color-text-secondary;
+
+    &[disabled] {
+      opacity: 0.5;
+    }
+  }
+
+  &.nextButton {
+    background: linear-gradient(135deg, $color-primary 0%, $color-primary-dark 100%);
+    color: $color-text-white;
+
+    &[disabled] {
+      background: $color-bg-hover;
+      color: $color-text-disabled;
+    }
+  }
+
+  &.generateButton {
+    background: linear-gradient(135deg, $color-success 0%, #009929 100%);
+    color: $color-text-white;
+  }
+}
+
+.saveButton {
+  @include button-reset;
+  height: $button-height-sm;
+  min-width: 120rpx;
+  padding: 0 $spacing-md;
+  background-color: rgba(43, 87, 154, 0.1);
+  border: none;
+  border-radius: $radius-button;
+  font-size: $font-size-sm;
+  color: $color-info;
+  margin-top: $spacing-sm;
+  align-self: flex-end;
+  transition: all $transition-base;
+
+  &:active {
+    opacity: 0.9;
+    transform: scale(0.98);
+  }
+}
+
+.navButtonContainer {
+  display: flex;
+  flex-direction: column;
+}
